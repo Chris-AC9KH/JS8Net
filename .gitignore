@@ -1,0 +1,17 @@
+# Build & third-party single-header download
+build/
+bridge/third_party/
+
+# Python virtual environments & bytecode
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+
+# macOS & Xcode artifacts
+.DS_Store
+*.xcworkspace
+*.xcuserdata/
+xcuserdata/
+DerivedData/
+*.dSYM/
