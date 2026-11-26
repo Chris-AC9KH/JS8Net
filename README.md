@@ -20,7 +20,6 @@ cd JS8Net
 ### macOS (Homebrew)
 ```zsh
 brew install cmake pkg-config hamlib eigen
-curl -fsSL "https://githubusercontent.com" -o bridge/third_party/miniaudio.h
 python3 -m venv .venv
 .venv/bin/pip install aiohttp
 ```
@@ -29,7 +28,6 @@ python3 -m venv .venv
 ```bash
 sudo apt update
 sudo apt install -y build-essential cmake pkg-config libhamlib-dev libeigen3-dev python3-aiohttp curl
-curl -fsSL "https://githubusercontent.com" -o bridge/third_party/miniaudio.h
 ```
 
 ## Build & Run

@@ -3,7 +3,7 @@
 #define MA_NO_DECODING
 #define MA_NO_ENCODING
 #include "miniaudio.h"
-#include "miniaudio_backend.hpp"
+#include "miniaudio_backend.h"
 #include <atomic>
 #include <chrono>
 #include <cstring>

@@ -1,4 +1,4 @@
-#include "hamlib_backend.hpp"
+#include "hamlib_backend.h"
 #include <hamlib/rig.h>
 #include <atomic>
 #include <chrono>

@@ -1,6 +1,5 @@
 # Build & third-party single-header download
 build/
-bridge/third_party/
 
 # Python virtual environments & bytecode
 .venv/

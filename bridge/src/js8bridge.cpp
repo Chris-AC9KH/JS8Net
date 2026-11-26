@@ -8,11 +8,11 @@
 #include <type_traits>
 #include <variant>
 
-#include "hamlib_backend.hpp"
+#include "hamlib_backend.h"
 #include "js8core/engine.hpp"
 #include "js8core/protocol/varicode.hpp"
 #include "js8core/types.hpp"
-#include "miniaudio_backend.hpp"
+#include "miniaudio_backend.h"
 
 struct js8_bridge {
   js8_bridge_callbacks_t callbacks{};
