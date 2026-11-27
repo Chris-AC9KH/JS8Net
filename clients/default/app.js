@@ -181,10 +181,11 @@ function appendDecode(ev) {
   else if (isHb) tr.className = "msg-hb";
 
   const utc = String(ev.utc || 0).padStart(6, "0");
-  const modeMap = { 1: "Normal", 2: "Fast", 4: "JS8 40", 8: "Slow", 16: "JS8 60" };
+  const modeMap = { 1: "N", 2: "F", 4: "40", 8: "S", 16: "60" };
   tr.innerHTML = `<td>${utc}</td><td>${ev.snr > 0 ? "+" + ev.snr : ev.snr} dB</td>
     <td>${ev.xdt}s</td><td>${Math.round(ev.frequency)} Hz</td>
-    <td>${modeMap[ev.mode] ?? ev.mode}</td><td>${text.replace(/</g, "&lt;")}</td>`;
+    <td>${modeMap[ev.mode] ?? ev.mode}</td><td><strong>${sender || "—"}</strong></td>
+    <td>${text.replace(/</g, "&lt;")}</td>`;
   tr.addEventListener("click", () => {
     audioFreqHz = Math.round(ev.frequency);
     updateOffsetDisplay();
