@@ -54,7 +54,7 @@ std::string unpack_js8_frame(std::string const& text, int frame_type) {
   std::uint8_t bits3 = 0;
   bool alt = false;
   if (auto hb = vc::unpack_heartbeat_message(text, &kind, &alt, &bits3); hb.size() >= 2) {
-    return join_parts(hb);
+    return hb[0] + ": @HB HEARTBEAT " + hb[1];
   }
   kind = 0;
   std::uint16_t num = 0;

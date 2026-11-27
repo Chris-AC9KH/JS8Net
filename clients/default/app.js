@@ -140,7 +140,7 @@ function drawSpectrumAndWaterfall(bins, binHz) {
 
 const NON_CALLS = new Set(["CQ", "HB", "DE", "SNR", "ACK", "NAK", "73", "RR", "RRR", "TU", "HW", "QSL", "QRZ", "QTH", "INFO", "GRID", "STATUS", "MSG", "YES", "NO"]);
 function isLikelyCallsign(tok) {
-  if (!tok || tok.length < 3 || tok.length > 12) return false;
+  if (!tok || tok.length < 3 || tok.length > 12 || !/^[A-Z0-9/]+$/.test(tok)) return false;
   if (tok.startsWith("@") || NON_CALLS.has(tok)) return false;
   if (/^[A-R]{2}[0-9]{2}([A-X]{2})?$/.test(tok)) return false; // Maidenhead grid
   return /[A-Z]/.test(tok) && /[0-9]/.test(tok);
@@ -181,7 +181,7 @@ function appendDecode(ev) {
   else if (isHb) tr.className = "msg-hb";
 
   const utc = String(ev.utc || 0).padStart(6, "0");
-  const modeMap = { 1: "N", 2: "F", 4: "40", 8: "S", 16: "60" };
+  const modeMap = { 0: "N", 1: "F", 2: "40", 4: "S", 8: "60" };
   tr.innerHTML = `<td>${utc}</td><td>${ev.snr > 0 ? "+" + ev.snr : ev.snr} dB</td>
     <td>${ev.xdt}s</td><td>${Math.round(ev.frequency)} Hz</td>
     <td>${modeMap[ev.mode] ?? ev.mode}</td><td><strong>${sender || "—"}</strong></td>
