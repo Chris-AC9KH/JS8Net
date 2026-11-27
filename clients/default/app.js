@@ -138,9 +138,19 @@ function drawSpectrumAndWaterfall(bins, binHz) {
   }
 }
 
+const NON_CALLS = new Set(["CQ", "HB", "DE", "SNR", "ACK", "NAK", "73", "RR", "RRR", "TU", "HW", "QSL", "QRZ", "QTH", "INFO", "GRID", "STATUS", "MSG", "YES", "NO"]);
+function isLikelyCallsign(tok) {
+  if (!tok || tok.length < 3 || tok.length > 12) return false;
+  if (tok.startsWith("@") || NON_CALLS.has(tok)) return false;
+  if (/^[A-R]{2}[0-9]{2}([A-X]{2})?$/.test(tok)) return false; // Maidenhead grid
+  return /[A-Z]/.test(tok) && /[0-9]/.test(tok);
+}
 function extractSender(msg) {
-  const m = (msg || "").trim().match(/^([A-Z0-9/]{3,12})[:\s]/i);
-  return m ? m.toUpperCase() : "";
+  const tokens = (msg || "").toUpperCase().replace(/[:?.,!]/g, " ").trim().split(/\s+/);
+  for (const tok of tokens) {
+    if (isLikelyCallsign(tok)) return tok;
+  }
+  return "";
 }
 
 function updateHeardList() {
@@ -164,15 +174,17 @@ function appendDecode(ev) {
     updateHeardList();
   }
   const tr = document.createElement("tr");
+  const tokens = upper.split(/\s+/);
+  const isHb = upper.includes("HB") || (tokens.length === 2 && isLikelyCallsign(tokens) && /^[A-R]{2}[0-9]{2}/.test(tokens[1]));
   if (myCall !== "N0CALL" && upper.includes(myCall)) tr.className = "msg-me";
   else if (upper.includes("CQ")) tr.className = "msg-cq";
-  else if (upper.includes("HB")) tr.className = "msg-hb";
+  else if (isHb) tr.className = "msg-hb";
 
   const utc = String(ev.utc || 0).padStart(6, "0");
-  const modeNames = ["A", "B", "C", "E", "I"];
+  const modeMap = { 1: "Normal", 2: "Fast", 4: "JS8 40", 8: "Slow", 16: "JS8 60" };
   tr.innerHTML = `<td>${utc}</td><td>${ev.snr > 0 ? "+" + ev.snr : ev.snr} dB</td>
     <td>${ev.xdt}s</td><td>${Math.round(ev.frequency)} Hz</td>
-    <td>${modeNames[ev.mode] ?? ev.mode}</td><td>${text.replace(/</g, "&lt;")}</td>`;
+    <td>${modeMap[ev.mode] ?? ev.mode}</td><td>${text.replace(/</g, "&lt;")}</td>`;
   tr.addEventListener("click", () => {
     audioFreqHz = Math.round(ev.frequency);
     updateOffsetDisplay();
