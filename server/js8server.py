@@ -62,7 +62,7 @@ class Js8NetServer:
         ok = self.bridge.open(
             loop,
             self.queue,
-            submodes=int(self.cfg["submodes"]),
+            submodes=int(self.cfg.get("submodes") or 31) if int(self.cfg.get("submodes", 0)) <= 1 else int(self.cfg["submodes"]),
             enable_audio=bool(self.cfg["enable_audio"]),
             audio_in=str(self.cfg["audio_in"]),
             audio_out=str(self.cfg["audio_out"]),

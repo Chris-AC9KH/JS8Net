@@ -285,8 +285,8 @@ js8_bridge_t* js8_bridge_create(const js8_bridge_config_t* config,
           c_ev.xdt = item.xdt;
           c_ev.frequency = item.frequency;
           std::string unpacked = unpack_js8_frame(item.data, item.type);
-          if (unpacked.empty()) return;
-          c_ev.data = unpacked.c_str();
+          std::string final_text = unpacked.empty() ? item.data : unpacked;
+          c_ev.data = final_text.c_str();
           c_ev.type = item.type;
           c_ev.quality = item.quality;
           c_ev.mode = item.mode;
