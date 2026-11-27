@@ -45,3 +45,13 @@ Point `--webroot` at any directory containing an `index.html` client:
 ```zsh
 ./js8net --webroot /path/to/custom-client --port 8080
 ```
+
+## Building a `.deb` Package (Raspberry Pi OS / Debian / Ubuntu)
+
+After building `build/libjs8bridge.so` on your target Debian system:
+```bash
+./packaging/build-deb.sh
+sudo apt install ./dist/js8net_0.1.0_\$(dpkg --print-architecture).deb
+sudo systemctl enable --now js8net
+```
+`apt install` automatically pulls in `python3-aiohttp`, `libhamlib4`, and `libasound2`, creates a `js8net` system user in `dialout` and `audio`, and starts the web console on port `8080`.
