@@ -12,7 +12,7 @@ A client-server JS8 transceiver node built on pure C++ **JS8Core**, a thin C ABI
 ## Clone & Prerequisites
 
 ```zsh
-git clone --recurse-submodules https://github.com
+git clone --recurse-submodules https://github.com/JS8Call-improved/JS8Net.git
 cd JS8Net
 ```
 *(If already cloned without `--recurse-submodules`, run `git submodule update --init --recursive`.)*
@@ -55,3 +55,14 @@ sudo apt install ./dist/js8net_0.1.0_\$(dpkg --print-architecture).deb
 sudo systemctl enable --now js8net
 ```
 `apt install` automatically pulls in `python3-aiohttp`, `libhamlib4`, and `libasound2`, creates a `js8net` system user in `dialout` and `audio`, and starts the web console on port `8080`.
+
+## License
+
+**JS8Net** is free software: you can redistribute it and/or modify it under the terms of the [GNU General Public License v3.0](LICENSE) (`GPL-3.0-or-later`).
+
+Copyright (C) 2026 Chris Olson AC9KH
+
+### Third-Party Components
+
+- **JS8Core** — Licensed under the MIT License.
+- **miniaudio** — Licensed under the MIT License (or Public Domain).
