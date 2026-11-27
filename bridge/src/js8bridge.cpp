@@ -66,6 +66,50 @@ std::string unpack_js8_frame(std::string const& text, int frame_type) {
   }
 }
 
+class ObservingRig final : public js8core::RigControl {
+public:
+  ObservingRig(std::unique_ptr<js8core::RigControl> inner, js8_bridge* owner)
+      : inner_(std::move(inner)), owner_(owner) {}
+
+  bool start(js8core::RigStateHandler on_state, js8core::RigErrorHandler on_error) override {
+    return inner_->start(
+        [this, cb = std::move(on_state)](js8core::RigState const& st) {
+          if (owner_ && owner_->callbacks.on_rig_state) {
+            js8_rig_state_t c_st{};
+            c_st.online = st.online;
+            c_st.rx_frequency = st.rx_frequency;
+            c_st.tx_frequency = st.tx_frequency;
+            c_st.mode = static_cast<int>(st.mode);
+            c_st.ptt = st.ptt;
+            owner_->callbacks.on_rig_state(owner_->user_data, &c_st);
+          }
+          if (cb) cb(st);
+        },
+        std::move(on_error));
+  }
+  void stop() override { inner_->stop(); }
+  void apply(js8core::RigState const& desired, unsigned seq) override {
+    last_desired_ = desired;
+    inner_->apply(desired, seq);
+  }
+  void request_status(unsigned seq) override { inner_->request_status(seq); }
+
+  void tune_frequency(uint64_t hz) {
+    js8core::RigState next = last_desired_;
+    next.rx_frequency = hz;
+    next.tx_frequency = hz;
+    if (next.mode == js8core::Mode::Unk) next.mode = js8core::Mode::DIG_U;
+    last_desired_ = next;
+    inner_->apply(next, ++seq_);
+  }
+
+private:
+  std::unique_ptr<js8core::RigControl> inner_;
+  js8_bridge* owner_;
+  js8core::RigState last_desired_{};
+  unsigned seq_ = 1;
+};
+
 int map_log_level(js8core::LogLevel level) {
   switch (level) {
     case js8core::LogLevel::Trace: return 0;
@@ -224,7 +268,7 @@ js8_bridge_t* js8_bridge_create(const js8_bridge_config_t* config,
     rcfg.port = (eff.rig_port && eff.rig_port[0] != '\0') ? eff.rig_port : "127.0.0.1:4532";
     rcfg.baud_rate = eff.rig_baud_rate > 0 ? eff.rig_baud_rate : 38400;
     rcfg.poll_interval_ms = eff.rig_poll_interval_ms > 0 ? eff.rig_poll_interval_ms : 500;
-    bridge->rig = js8net::make_hamlib_rig(std::move(rcfg));
+    bridge->rig = std::make_unique<ObservingRig>(js8net::make_hamlib_rig(std::move(rcfg)), raw);
     deps.rig = bridge->rig.get();
   }
 
@@ -321,6 +365,13 @@ void js8_bridge_set_tx_ready(js8_bridge_t* bridge, bool ready) {
 void js8_bridge_set_submodes(js8_bridge_t* bridge, int submodes) {
   if (bridge && bridge->engine) {
     bridge->engine->set_submodes(submodes);
+  }
+}
+
+void js8_bridge_set_frequency(js8_bridge_t* bridge, uint64_t frequency_hz) {
+  if (!bridge || !bridge->rig || frequency_hz == 0) return;
+  if (auto* obs = dynamic_cast<ObservingRig*>(bridge->rig.get())) {
+    obs->tune_frequency(frequency_hz);
   }
 }
 

@@ -51,12 +51,21 @@ typedef struct {
 } js8_decode_finished_t;
 
 typedef struct {
+  bool online;
+  uint64_t rx_frequency;
+  uint64_t tx_frequency;
+  int mode;
+  bool ptt;
+} js8_rig_state_t;
+
+typedef struct {
   void (*on_decoded)(void* user_data, const js8_decoded_event_t* ev);
   void (*on_spectrum)(void* user_data, const js8_spectrum_event_t* ev);
   void (*on_decode_started)(void* user_data, const js8_decode_started_t* ev);
   void (*on_decode_finished)(void* user_data, const js8_decode_finished_t* ev);
   void (*on_error)(void* user_data, const char* message);
   void (*on_log)(void* user_data, int level, const char* message);
+  void (*on_rig_state)(void* user_data, const js8_rig_state_t* state);
 } js8_bridge_callbacks_t;
 
 typedef struct {
@@ -132,6 +141,7 @@ JS8_API void js8_bridge_stop_transmit(js8_bridge_t* bridge);
 JS8_API bool js8_bridge_is_transmitting(const js8_bridge_t* bridge);
 JS8_API void js8_bridge_set_tx_ready(js8_bridge_t* bridge, bool ready);
 JS8_API void js8_bridge_set_submodes(js8_bridge_t* bridge, int submodes);
+JS8_API void js8_bridge_set_frequency(js8_bridge_t* bridge, uint64_t frequency_hz);
 JS8_API void js8_bridge_set_time_drift_ms(js8_bridge_t* bridge, int64_t drift_ms);
 JS8_API int64_t js8_bridge_time_drift_ms(const js8_bridge_t* bridge);
 

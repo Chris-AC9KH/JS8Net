@@ -46,6 +46,16 @@ class Js8DecodeFinished(ctypes.Structure):
     ]
 
 
+class Js8RigState(ctypes.Structure):
+    _fields_ = [
+        ("online", ctypes.c_bool),
+        ("rx_frequency", ctypes.c_uint64),
+        ("tx_frequency", ctypes.c_uint64),
+        ("mode", ctypes.c_int),
+        ("ptt", ctypes.c_bool),
+    ]
+
+
 ON_DECODED_CB = ctypes.CFUNCTYPE(None, ctypes.c_void_p, ctypes.POINTER(Js8DecodedEvent))
 ON_SPECTRUM_CB = ctypes.CFUNCTYPE(None, ctypes.c_void_p, ctypes.POINTER(Js8SpectrumEvent))
 ON_DECODE_STARTED_CB = ctypes.CFUNCTYPE(None, ctypes.c_void_p, ctypes.POINTER(Js8DecodeStarted))
@@ -53,7 +63,9 @@ ON_DECODE_FINISHED_CB = ctypes.CFUNCTYPE(None, ctypes.c_void_p, ctypes.POINTER(J
 ON_ERROR_CB = ctypes.CFUNCTYPE(None, ctypes.c_void_p, ctypes.c_char_p)
 ON_LOG_CB = ctypes.CFUNCTYPE(None, ctypes.c_void_p, ctypes.c_int, ctypes.c_char_p)
 AUDIO_ENUM_CB = ctypes.CFUNCTYPE(None, ctypes.c_void_p, ctypes.c_char_p, ctypes.c_char_p, ctypes.c_bool)
+ON_RIG_STATE_CB = ctypes.CFUNCTYPE(None, ctypes.c_void_p, ctypes.POINTER(Js8RigState))
 RIG_ENUM_CB = ctypes.CFUNCTYPE(None, ctypes.c_void_p, ctypes.c_int, ctypes.c_char_p, ctypes.c_char_p)
+
 
 
 class Js8BridgeCallbacks(ctypes.Structure):
@@ -64,6 +76,7 @@ class Js8BridgeCallbacks(ctypes.Structure):
         ("on_decode_finished", ON_DECODE_FINISHED_CB),
         ("on_error", ON_ERROR_CB),
         ("on_log", ON_LOG_CB),
+        ("on_rig_state", ON_RIG_STATE_CB),
     ]
 
 
@@ -147,6 +160,8 @@ class Js8Bridge:
         L.js8_bridge_set_tx_ready.restype = None
         L.js8_bridge_set_submodes.argtypes = [ctypes.c_void_p, ctypes.c_int]
         L.js8_bridge_set_submodes.restype = None
+        L.js8_bridge_set_frequency.argtypes = [ctypes.c_void_p, ctypes.c_uint64]
+        L.js8_bridge_set_frequency.restype = None
 
     def list_rig_models(self) -> list[dict]:
         models = []
@@ -248,6 +263,21 @@ class Js8Bridge:
         def _on_log(_user, level, msg):
             emit({"type": "log", "level": level, "message": msg.decode("utf-8", errors="replace") if msg else ""})
 
+        MODES = ["UNK", "CW", "CW-R", "USB", "LSB", "FSK", "FSK-R", "DIG-U", "DIG-L", "AM", "FM", "DIG-FM"]
+
+        @ON_RIG_STATE_CB
+        def _on_rig_state(_user, st_ptr):
+            st = st_ptr.contents
+            m_name = MODES[st.mode] if 0 <= st.mode < len(MODES) else "UNK"
+            emit({
+                "type": "rig_state",
+                "online": bool(st.online),
+                "rx_frequency": int(st.rx_frequency),
+                "tx_frequency": int(st.tx_frequency),
+                "mode": m_name,
+                "ptt": bool(st.ptt),
+            })
+
         self._callbacks = Js8BridgeCallbacks(
             on_decoded=_on_decoded,
             on_spectrum=_on_spectrum,
@@ -255,6 +285,7 @@ class Js8Bridge:
             on_decode_finished=_on_finished,
             on_error=_on_error,
             on_log=_on_log,
+            on_rig_state=_on_rig_state,
         )
 
         self._handle = self.lib.js8_bridge_create(ctypes.byref(cfg), ctypes.byref(self._callbacks), None)
@@ -302,3 +333,14 @@ class Js8Bridge:
     def stop_transmit(self):
         if self._handle:
             self.lib.js8_bridge_stop_transmit(self._handle)
+
+    def set_frequency(self, frequency_hz: int):
+        if self._handle and frequency_hz > 0:
+            self.lib.js8_bridge_set_frequency(self._handle, int(frequency_hz))
+
+    def set_submodes(self, submodes: int):
+        if self._handle:
+            self.lib.js8_bridge_set_submodes(self._handle, int(submodes))
+
+    def start_tune(self, audio_freq_hz: float = 1500.0, submode: int = 0) -> bool:
+        return bool(self._handle and self.lib.js8_bridge_start_tune(self._handle, audio_freq_hz, submode, 0.0))

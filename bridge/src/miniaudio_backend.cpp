@@ -58,7 +58,7 @@ public:
     cfg.capture.format = to_ma_format(params.format.sample_type);
     cfg.capture.channels = static_cast<ma_uint32>(params.format.channels);
     cfg.sampleRate = static_cast<ma_uint32>(params.format.sample_rate);
-    cfg.periodSizeInFrames = params.frames_per_buffer > 0 ? static_cast<ma_uint32>(params.frames_per_buffer) : 2048;
+    cfg.periodSizeInFrames = params.frames_per_buffer > 0 ? static_cast<ma_uint32>(params.frames_per_buffer) : 4096;
     cfg.dataCallback = &MiniAudioInput::data_callback;
     cfg.pUserData = this;
 
@@ -136,7 +136,7 @@ public:
     cfg.playback.format = to_ma_format(params.format.sample_type);
     cfg.playback.channels = static_cast<ma_uint32>(params.format.channels);
     cfg.sampleRate = static_cast<ma_uint32>(params.format.sample_rate);
-    cfg.periodSizeInFrames = params.frames_per_buffer > 0 ? static_cast<ma_uint32>(params.frames_per_buffer) : 2048;
+    cfg.periodSizeInFrames = params.frames_per_buffer > 0 ? static_cast<ma_uint32>(params.frames_per_buffer) : 4096;
     cfg.dataCallback = &MiniAudioOutput::data_callback;
     cfg.pUserData = this;
 

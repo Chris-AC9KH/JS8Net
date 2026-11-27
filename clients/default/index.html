@@ -8,33 +8,91 @@
 </head>
 <body>
   <header>
-    <div><strong>JS8Net</strong> <span id="station">N0CALL</span></div>
-    <div>
-      <span id="audio-offset">Offset: 1500 Hz</span>
+    <div class="cluster">
+      <strong>JS8Net</strong>
+      <span id="station" class="pill">N0CALL</span>
+      <input id="vfo-input" class="vfo" value="7.078.000" title="Enter MHz (e.g. 14.078) or Hz and press Enter">
+      <span id="rig-mode" class="pill">DIG-U</span>
+      <span id="ptt-badge" class="badge off">RX</span>
+    </div>
+    <div class="cluster bands" id="band-bar">
+      <button type="button" data-hz="1843500" class="band-btn">160m</button>
+      <button type="button" data-hz="3578000" class="band-btn">80m</button>
+      <button type="button" data-hz="5353000" class="band-btn">60m</button>
+      <button type="button" data-hz="7078000" class="band-btn">40m</button>
+      <button type="button" data-hz="10130000" class="band-btn">30m</button>
+      <button type="button" data-hz="14078000" class="band-btn">20m</button>
+      <button type="button" data-hz="18104000" class="band-btn">17m</button>
+      <button type="button" data-hz="21078000" class="band-btn">15m</button>
+      <button type="button" data-hz="24922000" class="band-btn">12m</button>
+      <button type="button" data-hz="28078000" class="band-btn">10m</button>
+      <button type="button" data-hz="50318000" class="band-btn">6m</button>
+      <button type="button" data-hz="144178000" class="band-btn">2m</button>
+    </div>
+    <div class="cluster">
+      <div class="utc-box">
+        <span id="utc-clock">00:00:00 UTC</span>
+        <div class="slot-track"><div id="slot-bar"></div></div>
+      </div>
+      <button type="button" id="tune-btn" class="secondary">Tune</button>
       <button type="button" id="open-settings" class="secondary">Settings</button>
-      <span id="ws-status" class="badge">DISCONNECTED</span>
+      <span id="ws-status" class="badge">OFFLINE</span>
     </div>
   </header>
 
-  <div id="waterfall-wrap">
-    <canvas id="waterfall" width="1024" height="180"></canvas>
-  </div>
+  <section id="waterfall-panel">
+    <div class="wf-toolbar">
+      <span id="audio-offset">Offset: 1500 Hz</span>
+      <span id="rf-actual">RF: —</span>
+      <label class="slider-lbl">Gain <input type="range" id="wf-gain" min="-20" max="30" value="0"></label>
+      <label class="slider-lbl">Range <input type="range" id="wf-range" min="15" max="70" value="40"></label>
+    </div>
+    <canvas id="ruler" width="1024" height="22"></canvas>
+    <canvas id="spectrum" width="1024" height="44"></canvas>
+    <canvas id="waterfall" width="1024" height="150"></canvas>
+  </section>
 
-  <div id="decodes-wrap">
-    <table>
-      <thead>
-        <tr><th>UTC</th><th>SNR</th><th>DT</th><th>Freq</th><th>Mode</th><th>Message</th></tr>
-      </thead>
-      <tbody id="decodes"></tbody>
-    </table>
-  </div>
+  <main class="workspace">
+    <div id="decodes-wrap">
+      <table>
+        <thead>
+          <tr><th>UTC</th><th>SNR</th><th>DT</th><th>Offset</th><th>Mode</th><th>Message</th></tr>
+        </thead>
+        <tbody id="decodes"></tbody>
+      </table>
+    </div>
+    <aside id="heard-wrap">
+      <div class="aside-hdr">Heard Stations (<span id="heard-count">0</span>)</div>
+      <table>
+        <thead>
+          <tr><th>Call</th><th>SNR</th><th>Hz</th><th>Age</th></tr>
+        </thead>
+        <tbody id="heard-list"></tbody>
+      </table>
+    </aside>
+  </main>
 
-  <form id="tx-form">
-    <input name="to" placeholder="To (optional)" size="10">
-    <input name="text" placeholder="Enter JS8 message..." autocomplete="off" required>
-    <button type="submit">Send TX</button>
-    <button type="button" id="stop-tx" class="stop">Halt</button>
-  </form>
+  <footer class="tx-dock">
+    <div class="macro-bar">
+      <select id="tx-submode" title="TX Submode">
+        <option value="4">Slow (30s)</option>
+        <option value="0" selected>Normal (15s)</option>
+        <option value="1">Fast (10s)</option>
+        <option value="2">JS8 40 (6s)</option>
+        <option value="8">JS8 60 (4s)</option>
+      </select>
+      <button type="button" class="macro-btn" data-macro="HB">@HB</button>
+      <button type="button" class="macro-btn" data-macro="CQ">CQ</button>
+      <button type="button" class="macro-btn" data-macro="SNR">SNR?</button>
+      <button type="button" class="macro-btn" data-macro="73">73</button>
+    </div>
+    <form id="tx-form">
+      <input id="tx-to" name="to" placeholder="To / @ALLCALL" size="13">
+      <input name="text" placeholder="Type JS8 message and press Enter..." autocomplete="off" required>
+      <button type="submit">Send TX</button>
+      <button type="button" id="stop-tx" class="stop">Halt</button>
+    </form>
+  </footer>
 
   <dialog id="settings-dialog">
     <form id="cfg-form">

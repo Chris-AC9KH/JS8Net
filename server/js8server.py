@@ -25,6 +25,7 @@ class Js8NetServer:
         self.queue: asyncio.Queue | None = None
         self.clients: set[web.WebSocketResponse] = set()
         self.recent_decodes: list[dict] = []
+        self.latest_rig: dict = {"online": False, "rx_frequency": 0, "mode": "UNK", "ptt": False}
         self.max_history = 100
         self.cfg = self._load_config()
 
@@ -96,6 +97,8 @@ class Js8NetServer:
             event = await self.queue.get()
             if event.get("type") in ("error", "log"):
                 log.warning("[engine:%s] %s", event.get("type"), event.get("message"))
+            if event.get("type") == "rig_state":
+                self.latest_rig = event
             if event.get("type") == "decoded":
                 self.recent_decodes.append(event)
                 if len(self.recent_decodes) > self.max_history:
@@ -142,6 +145,7 @@ class Js8NetServer:
             "grid": self.cfg["grid"],
             "submodes": self.cfg["submodes"],
             "history": self.recent_decodes,
+            "rig": self.latest_rig,
         }))
         try:
             async for msg in ws:
@@ -168,6 +172,15 @@ class Js8NetServer:
             await ws.send_str(json.dumps({"type": "tx_ack", "ok": ok}))
         elif cmd.get("cmd") == "stop_tx":
             self.bridge.stop_transmit()
+        elif cmd.get("cmd") == "set_freq":
+            self.bridge.set_frequency(int(cmd.get("frequency_hz", 0)))
+        elif cmd.get("cmd") == "set_submodes":
+            self.bridge.set_submodes(int(cmd.get("submodes", 0)))
+        elif cmd.get("cmd") == "tune":
+            if cmd.get("on"):
+                self.bridge.start_tune(float(cmd.get("audio_freq_hz", 1500.0)), int(cmd.get("submode", 0)))
+            else:
+                self.bridge.stop_transmit()
 
 
 def parse_args() -> argparse.Namespace:
