@@ -33,43 +33,40 @@ struct js8_bridge {
 namespace {
 
 std::string unpack_js8_frame(std::string const& text, int frame_type) {
-  using namespace js8core::protocol::varicode;
-  std::uint8_t sub_type = 0;
-  std::uint16_t num = 0;
-  std::uint8_t bits3 = 0;
-  bool is_alt = false;
-
+  namespace vc = js8core::protocol::varicode;
   auto join_parts = [](std::vector<std::string> const& parts) -> std::string {
     std::string out;
-    for (size_t i = 0; i < parts.size(); ++i) {
-      if (parts[i].empty()) continue;
+    for (auto const& part : parts) {
+      if (part.empty()) continue;
       if (!out.empty()) out += " ";
-      out += parts[i];
+      out += part;
     }
     return out;
   };
 
-  switch (frame_type) {
-    case 0: {  // Heartbeat
-      auto parts = unpack_heartbeat_message(text, &sub_type, &is_alt, &bits3);
-      return join_parts(parts);
-    }
-    case 1:    // Compound
-    case 2: {  // CompoundDirected
-      auto parts = unpack_compound_message(text, &sub_type, &num, &bits3);
-      return join_parts(parts);
-    }
-    case 3: {  // Directed
-      auto parts = unpack_directed_message(text, &sub_type);
-      return join_parts(parts);
-    }
-    case 4:    // Data (FastData)
-      return unpack_fast_data_message(text);
-    case 6:    // DataCompressed
-      return unpack_data_message(text);
-    default:
-      return text;
+  if (frame_type & 4) {
+    return vc::unpack_fast_data_message(text);
   }
+  if (auto data = vc::unpack_data_message(text); !data.empty()) {
+    return data;
+  }
+  std::uint8_t kind = 0;
+  std::uint8_t bits3 = 0;
+  bool alt = false;
+  if (auto hb = vc::unpack_heartbeat_message(text, &kind, &alt, &bits3); hb.size() >= 2) {
+    return join_parts(hb);
+  }
+  kind = 0;
+  std::uint16_t num = 0;
+  bits3 = 0;
+  if (auto cmp = vc::unpack_compound_message(text, &kind, &num, &bits3); cmp.size() >= 2) {
+    return join_parts(cmp);
+  }
+  kind = 0;
+  if (auto dir = vc::unpack_directed_message(text, &kind); dir.size() >= 2) {
+    return join_parts(dir);
+  }
+  return {};
 }
 
 class ObservingRig final : public js8core::RigControl {
@@ -285,8 +282,8 @@ js8_bridge_t* js8_bridge_create(const js8_bridge_config_t* config,
           c_ev.xdt = item.xdt;
           c_ev.frequency = item.frequency;
           std::string unpacked = unpack_js8_frame(item.data, item.type);
-          std::string final_text = unpacked.empty() ? item.data : unpacked;
-          c_ev.data = final_text.c_str();
+          if (unpacked.empty()) return;
+          c_ev.data = unpacked.c_str();
           c_ev.type = item.type;
           c_ev.quality = item.quality;
           c_ev.mode = item.mode;
