@@ -199,7 +199,7 @@ def parse_args() -> argparse.Namespace:
     p.add_argument("--audio-out", default="")
     p.add_argument("--rig", action="store_true")
     p.add_argument("--rig-model", type=int, default=2)
-    p.add_argument("--rig-port", default="127.0.0.1:4532")
+    p.add_argument("--rig-port", default="")
     p.add_argument("--rig-baud", type=int, default=38400)
     return p.parse_args()
 
