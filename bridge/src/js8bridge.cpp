@@ -1,4 +1,10 @@
 #include "js8bridge.h"
+#include <algorithm>
+#include <atomic>
+#include <chrono>
+#include <condition_variable>
+#include <mutex>
+#include <thread>
 
 #include <chrono>
 #include <cstring>
@@ -71,7 +77,11 @@ public:
   ObservingRig(std::unique_ptr<js8core::RigControl> inner, js8_bridge* owner)
       : inner_(std::move(inner)), owner_(owner) {}
 
+  ~ObservingRig() override { stop(); }
+
   bool start(js8core::RigStateHandler on_state, js8core::RigErrorHandler on_error) override {
+    running_ = true;
+    ptt_worker_ = std::thread([this]() { ptt_loop(); });
     return inner_->start(
         [this, cb = std::move(on_state)](js8core::RigState const& st) {
           if (owner_ && owner_->callbacks.on_rig_state) {
@@ -87,27 +97,104 @@ public:
         },
         std::move(on_error));
   }
-  void stop() override { inner_->stop(); }
-  void apply(js8core::RigState const& desired, unsigned seq) override {
-    last_desired_ = desired;
-    inner_->apply(desired, seq);
+
+  void stop() override {
+    {
+      std::lock_guard<std::mutex> lock(mu_);
+      running_ = false;
+      want_ptt_ = false;
+      hw_ptt_ = false;
+    }
+    cv_.notify_all();
+    if (ptt_worker_.joinable()) ptt_worker_.join();
+    inner_->stop();
   }
+
+  void apply(js8core::RigState const& desired, unsigned seq) override {
+    std::unique_lock<std::mutex> lock(mu_);
+    last_desired_ = desired;
+    last_seq_ = seq;
+    if (desired.ptt != want_ptt_) {
+      want_ptt_ = desired.ptt;
+      if (!want_ptt_ && hw_ptt_) {
+        unkey_at_ = std::chrono::steady_clock::now() + std::chrono::milliseconds(50);
+      }
+      cv_.notify_all();
+    }
+    js8core::RigState effective = desired;
+    effective.ptt = hw_ptt_;
+    lock.unlock();
+    inner_->apply(effective, seq);
+  }
+
   void request_status(unsigned seq) override { inner_->request_status(seq); }
 
   void tune_frequency(uint64_t hz) {
+    std::unique_lock<std::mutex> lock(mu_);
     js8core::RigState next = last_desired_;
     next.rx_frequency = hz;
     next.tx_frequency = hz;
     if (next.mode == js8core::Mode::Unk) next.mode = js8core::Mode::DIG_U;
+    next.ptt = hw_ptt_;
     last_desired_ = next;
-    inner_->apply(next, ++seq_);
+    unsigned seq = ++last_seq_;
+    lock.unlock();
+    inner_->apply(next, seq);
   }
 
 private:
+  void ptt_loop() {
+    std::unique_lock<std::mutex> lock(mu_);
+    while (running_) {
+      if (want_ptt_ && !hw_ptt_) {
+        int ms_until = 0;
+        bool active_audio = false;
+        if (owner_ && owner_->engine) {
+          ms_until = owner_->engine->tx_milliseconds_until_audio();
+          active_audio = owner_->engine->is_transmitting_audio();
+        }
+        if (active_audio || ms_until <= 200) {
+          hw_ptt_ = true;
+          js8core::RigState st = last_desired_;
+          st.ptt = true;
+          unsigned seq = ++last_seq_;
+          lock.unlock();
+          inner_->apply(st, seq);
+          lock.lock();
+        } else {
+          int wait_ms = std::min(50, std::max(5, ms_until - 200));
+          cv_.wait_for(lock, std::chrono::milliseconds(wait_ms));
+        }
+      } else if (!want_ptt_ && hw_ptt_) {
+        auto now = std::chrono::steady_clock::now();
+        if (now >= unkey_at_) {
+          hw_ptt_ = false;
+          js8core::RigState st = last_desired_;
+          st.ptt = false;
+          unsigned seq = ++last_seq_;
+          lock.unlock();
+          inner_->apply(st, seq);
+          lock.lock();
+        } else {
+          cv_.wait_until(lock, unkey_at_);
+        }
+      } else {
+        cv_.wait(lock);
+      }
+    }
+  }
+
   std::unique_ptr<js8core::RigControl> inner_;
   js8_bridge* owner_;
+  std::mutex mu_;
+  std::condition_variable cv_;
+  std::thread ptt_worker_;
+  bool running_ = false;
+  bool want_ptt_ = false;
+  bool hw_ptt_ = false;
+  std::chrono::steady_clock::time_point unkey_at_{};
   js8core::RigState last_desired_{};
-  unsigned seq_ = 1;
+  unsigned last_seq_ = 1;
 };
 
 int map_log_level(js8core::LogLevel level) {
