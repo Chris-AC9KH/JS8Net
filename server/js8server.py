@@ -95,8 +95,10 @@ class Js8NetServer:
     async def _broadcast_loop(self):
         while True:
             event = await self.queue.get()
-            if event.get("type") in ("error", "log"):
-                log.warning("[engine:%s] %s", event.get("type"), event.get("message"))
+            if event.get("type") == "error":
+                log.error("[engine:error] %s", event.get("message"))
+            elif event.get("type") == "log":
+                log.debug("[engine:log] %s", event.get("message"))
             if event.get("type") == "rig_state":
                 self.latest_rig = event
             if event.get("type") == "decoded":
