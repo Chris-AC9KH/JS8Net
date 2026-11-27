@@ -114,9 +114,12 @@ class Js8TxMessage(ctypes.Structure):
 
 
 def default_library_path() -> Path:
-    root = Path(__file__).resolve().parent.parent / "build"
     ext = ".dylib" if platform.system() == "Darwin" else ".so"
-    return root / f"libjs8bridge{ext}"
+    for base in (Path(__file__).resolve().parent.parent / "build", Path("/usr/lib/js8net")):
+        cand = base / f"libjs8bridge{ext}"
+        if cand.exists():
+            return cand
+    return Path("/usr/lib/js8net") / f"libjs8bridge{ext}"
 
 
 class Js8Bridge:
